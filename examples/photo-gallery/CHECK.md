@@ -11,6 +11,6 @@ The faults that matter if you copy it:
 - Adding the same photo again keeps its old tag and date.
 - No backup had been taken yet on the day of the check.
 
-Cost as built: about $38.55 a month on Render.
+Cost as built: about $38.55 a month on Render, with the smallest database. Today's default is one size larger, about $13 a month more.
 
 Your build will differ from this one, so have it checked the same way: by a second AI tool that did not build it.

@@ -22,7 +22,8 @@ python -m kit.laptop                                             # in the design
 | `--kv fakeredis`, `--vector plain` | try the stand-ins that a different machine would get |
 
 - **The folder `local/` belongs to laptop mode.** Keep your own notes and files elsewhere. The data stays there, and the next start finds it at the same addresses. Logs: `local/logs/<name>.log`.
-- **Started in the background** (`python -m kit.laptop > laptop.log 2>&1 &`, or by a tool): stop it with `--stop` in the same folder. **Do not signal the shell that started it**: the launcher would go on with the old code. After a change of the code: `--stop`, then a start. A second start in the same folder is refused.
+- **It ends with the terminal that started it**, also with `&` behind it and also under `nohup`. To let it go on, start it in a session of its own: `kit/BUILD.md`, section 12, has the command, for Linux and macOS. On Windows leave the window open.
+- **Started in the background**, by you or by a tool: stop it with `--stop` in the same folder. **Do not signal the shell that started it**: the launcher would go on with the old code. After a change of the code: `--stop`, then a start. A second start in the same folder is refused.
 - **Ports.** Each program, site and engine takes the next free port from the base on, and passes over one that is taken. They are kept in `local/ports.json`, so the addresses stay. `--fresh` forgets them, and makes new keys: links that were handed out stop working.
 - **For a script**: the addresses and process ids are in `local/state.json` (`programs`, each with its `port` and its `processes`), the keys in `local/secrets.json` (`OWNER_KEY`, the others as `<program>.<name>`). What the launcher prints holds the owner's key: keep that file out of git.
 - **The addresses begin with `http://127.0.0.1`** and open on this computer only, not on a phone. Use them as printed: with `localhost` a page is another site to the Service, and is refused.

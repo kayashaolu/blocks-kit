@@ -83,7 +83,7 @@ flowchart TB
 
 **First, two things.**
 - You must be an AI tool that can read and write files and run commands on this computer, and for Render deploy from it. If you are a chat window that cannot do that, stop and say so.
-- The kit is at https://github.com/kayashaolu/blocks-kit, version 0.15.2. If there is no folder `kit/` beside this page, fetch it first: run `git clone --depth 1 --branch v0.15.2 https://github.com/kayashaolu/blocks-kit` somewhere outside this folder, and copy its `kit/` folder here.
+- The kit is at https://github.com/kayashaolu/blocks-kit, version 0.15.3. If there is no folder `kit/` beside this page, fetch it first: run `git clone --depth 1 --branch v0.15.3 https://github.com/kayashaolu/blocks-kit` somewhere outside this folder, and copy its `kit/` folder here.
 
 Build this with the folder `kit/`, in the place that the third line of this page names after "Where it runs". `Render` puts it on the internet and costs money every month. `this laptop` runs it on this computer only, and uses no cloud and no account there. Before you write anything, read `kit/BUILD.md`, `kit/BUSINESS-DEFAULTS.md`, `kit/ENGINEERING-DEFAULTS.md` and `kit/README.md`, and follow them. This page says what to build. They say how.
 

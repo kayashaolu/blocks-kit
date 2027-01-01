@@ -37,6 +37,7 @@
 | **Cancelling** | | | | |
 | `customer-cancels` | Only a support person cancels | customer cannot | customer, support | "They can cancel until we pack." |
 | `cancelled-work` | What was held is free again | nothing charged | customer, owner | "A late cancellation costs $5." |
+| `asks-first` | A button that removes, cancels or destroys something says what will be gone and asks "Are you sure?", or can be undone | asks first | customer, owner, support | "Remove at once, with an Undo for ten seconds." |
 | **Who sees what** | | | | |
 | `no-sign-in` | The browser remembers the customer's order. Cleared, it forgets | no password | customer | "Customers sign in by email." |
 | `finished-work` | Finished work goes when they leave the page | no list of old orders | customer | "Show their last ten orders." |

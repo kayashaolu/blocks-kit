@@ -13,6 +13,6 @@ The faults that matter if you copy it:
 
 What held: every message arrived once and in order across 150 open pages, and all 130 messages sent during a 30-second network cut were back 4.2 seconds after it ended.
 
-Cost as built: about $13.30 a month on Render.
+Cost as built: about $13.30 a month on Render, with the smallest database. Today's default is one size larger, about $13 a month more: about $26 in all.
 
 Your build will differ from this one, so have it checked the same way: by a second AI tool that did not build it.

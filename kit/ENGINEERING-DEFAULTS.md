@@ -48,12 +48,13 @@ Why: a row lock holds only for the moment of the write, not for the minutes a pe
 
 For `own-action` and `new-elsewhere`, wherever a page shows a list in parts (older ones by scrolling, "Go to a day", pages of results) and something can be added to it.
 
+- **A list that can grow for ever is always read in parts**, on the owner's page as on the customer's: messages, orders, trips. The query itself has a `LIMIT`, and older ones come when the person asks for them. What the page asks for again by itself (`page-asks`) is the newest part, or what changed since the last answer, never the whole list. The size of a part is a named constant.
 - **After the person's own action the page goes to where it stands, and shows it.** If the prompt wants them to stay where they are, it is shown there, marked as sent. Never leave the page as it was.
 - **Only the newest question may change the list.** Each read of a part gets a number, and an answer to an earlier question is thrown away. Going to the newest end cancels a "load more" that is under way, and none begins until it is done. Else the late answer puts the old part back, over what the person just did.
 - **What arrives while a read is under way is kept, and put together with the answer** by its id. Neither replaces the other.
 - **Nothing that arrives is dropped in silence.** If the part on the screen does not reach the newest end, the page says that there is something new (`new-elsewhere`). Do not count a change as seen only because its number came: what is not shown has to be read when the person goes there.
 
-Why: a person looks up an old message, answers, does not see the answer, and sends it again. Found in the checks of two builds of the chat example. In one, the person's own message was missing from their page in 47 of 70 tries, and so was everything after it, though all others had it.
+Why: a person looks up an old message, answers, does not see the answer, and sends it again. Found in the checks of two builds of the chat example. In one, the person's own message was missing from their page in 47 of 70 tries, and so was everything after it, though all others had it. And a list that is short on the day of the test grows: in another build the owner's page loaded every trip ever made again every two seconds.
 
 ## Why the database is `basic-1gb`
 

@@ -35,20 +35,24 @@ What the kit does not do, and where it can be wrong. The manual, [kit/README.md]
 
 ## Names
 
-- The kit gives no rule for people's names yet, and a build's own check may refuse real ones: names in Persian, Hindi or Hebrew, or with a curly apostrophe. Test yours.
+- Builds have refused real names: in Persian, Hindi or Hebrew, or with a curly apostrophe. Since 0.15.3 the kit tells the builder to accept them and to try some. We have not yet made a build under that rule. Test yours.
 
 ## A build on a laptop
 
+- **The example pages say three things that a laptop does not give**: that data is backed up, that the app is used on a phone, and that stopped work is finished "with nobody pressing anything". The next three lines say what is true. The build lists them as "not met on a laptop".
+- **Nothing is backed up.** There is one copy of the data, in the folder `local/`.
 - **It opens on that computer only**: not on a phone, and not for other people.
+- **A program that dies is not started again.** You stop the system and start it. Then it finishes by itself the work that was left halfway.
+- **It can stop with the window, or the AI tool, that started it.** The builder has to check that it goes on without them, but some tools end everything they started when they close. Then start it yourself. On Windows leave its window open.
+- What is due at an hour of the day happens only while the computer is awake and the system runs.
 - **Several open pages in one browser can block each other**, in an app whose pages hold a line open, such as the chat. A page stays empty, or "Send" seems to do nothing. A browser opens only six lines to one address, and on a laptop all pages share one. Open each extra person in a second browser or a private window. We have seen this on a laptop only.
-- **Nothing is backed up.** The data is in the folder `local/`.
 - It cannot show that Render accepts the system, that it fits the memory of a plan there, how a deploy goes, or that a program that died is started again. The build lists these as not checked. Putting it on Render tests them.
 - On a slow computer a time limit can end as "too slow to judge". That is not a pass.
-- This way of building is new in 0.15.2. The reports in `examples/` are of builds on Render.
+- This way of building is new in 0.15.2. **The three reports in `examples/` are of builds on Render.** We have built the messaging example on a laptop's terms too, on Linux, with two AI tools, and had those builds checked independently. They passed, with findings. Their reports are not in the repository yet.
 
 ## Where it has been run
 
-- The kit's own tests and its demo run on Linux, on a Mac with Apple silicon and on Windows, on every change. Whole systems have been built on Linux, and run live on Render.
+- The kit's own tests and its demo run on Linux, on a Mac with Apple silicon and on Windows, at every change to `main`. Whole systems have been built on Linux, and run live on Render.
 - **On Windows, not yet:**
   - very quick work can show as "moving" on the support desk for a moment after it has finished, because the clock there moves in coarse steps under Python 3.12;
   - when a database goes silent without closing its connection, a program waits about two minutes, not a few seconds;

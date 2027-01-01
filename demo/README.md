@@ -1,18 +1,30 @@
 # Photo Shelf
 
-A small demonstration of the kit: photos, a search by meaning, a print shop and a daily summary. `sh demo/run.sh serve`
-from the top of the repository runs it, with Docker. It has three kinds of work: photos, prints and morning summaries.
+A small demonstration of the kit: photos, a search by meaning, a print shop and a daily summary. It has three kinds of
+work: photos, prints and morning summaries.
+
+**To run it** you need Python 3.11 or newer, and nothing else. In a terminal, at the top of the repository:
+
+```sh
+# Linux and Mac
+python3 -m venv .venv
+.venv/bin/python -m pip install -r kit/laptop/requirements-laptop.txt
+.venv/bin/python -m kit.laptop --render demo/render.yaml
+
+# Windows
+py -m venv .venv
+.venv\Scripts\python -m pip install -r kit/laptop/requirements-laptop.txt
+.venv\Scripts\python -m kit.laptop --render demo/render.yaml
+```
+
+It prints the addresses. Ctrl-C stops it. `demo/render.yaml` describes its programs; see `kit/manual/laptop.md`.
+
+**The other way, with Docker**, on Linux or a Mac: `sh demo/run.sh serve` at the top of the repository. It uses the
+server that Render uses (gunicorn) and throws everything away at the end.
 
 **The shelf's page** is at `/shelf/` of the Service. Open it twice: a photo put on the shelf in one appears in the other
 without that one asking again (`kit/outside/live.py`, `kit/outside/page/listen.js`), and the photo goes from the browser straight to the
 File Store with a one-time ticket (`FileStore.ticket`). The second simulation does the same with 30 open pages.
-
-**On a laptop, without Docker** (`demo/render.yaml` describes its programs; see `kit/manual/laptop.md`):
-
-```sh
-python -m pip install -r kit/laptop/requirements-laptop.txt
-python -m kit.laptop --render demo/render.yaml
-```
 
 The seven questions asked of every design. A "no" is said as a no.
 

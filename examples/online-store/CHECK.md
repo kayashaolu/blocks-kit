@@ -13,6 +13,6 @@ The faults that matter if you copy it:
 - It asks for no name and no delivery address.
 - The database runs over its memory target on the smallest size. Kit 0.15.1 uses the next size up by default.
 
-Cost as built: about $59.55 a month on Render, a quarter of it for two pretend companies a real shop would not pay for.
+Cost as built: about $59.55 a month on Render, a quarter of it for two pretend companies a real shop would not pay for. That was with the smallest database. Today's default is one size larger, about $13 a month more.
 
 Your build will differ from this one, so have it checked the same way: by a second AI tool that did not build it.

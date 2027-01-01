@@ -1,5 +1,5 @@
-# The laptop mode (python -m kit.laptop) on the three systems people have. By hand, or by a push to the branch "ci":
-# minutes on macOS and Windows are dear, so never on main and never by the clock.
+# The laptop mode (python -m kit.laptop) on the three systems people have: at every push to main, or by hand.
+# Never by the clock.
 name: laptop
 on:
   workflow_dispatch:

@@ -32,6 +32,10 @@ Rules that hold all the way through:
 - **Change no file in `kit/`.** Run Python with `PYTHONDONTWRITEBYTECODE=1`.
 - **Know the cost first.** Add up the plans of section 7. If it is more than the prompt allows, STOP and say so. (On a laptop: section 12.) The monthly cost is the first line of the README.
 
+**Leave enough to go on from.** The person's plan for the AI tool can run out at any moment. Another session, or another tool, then has only the files. So `SPIKE-LOG.md` begins with the heading "Where this build stands": what is finished, and what showed it; what is under way; the next step; which counted runs stand, and since which start or deploy; what you have broken on purpose and not yet put back; what is running, and how to stop it. Write that part anew after each step and before anything that takes longer than ten minutes, and commit (a break on purpose is never committed).
+
+**Asked to go on**: read `PROMPT.md`, `PLAN.md`, `SPIKE-LOG.md` and the last commits, then this file again. Look at what is there before you believe the log: what runs, and what `git status` says. Then take the next step. Do not start over. A counted run that was cut off does not count.
+
 ## 2. Plan first, on paper
 
 Build exactly the blocks of the prompt: none added, no two merged, the names as they stand there. One exception: work that can stop halfway needs a clock. If the prompt has no Time, add one Time block called `clock` for it, and say so in the README.
@@ -115,6 +119,7 @@ A Service never answers 5xx because another block failed. When it cannot know wh
 - **Money** is whole cents, in columns that end in `_cents`. A price is worked out in one function and kept with the work, so that `price-shown` holds.
 - **Times** are stored in UTC and said on the server with `home.say(...)`. Every program that uses the kit calls `load_design("design.json")`. No page works out a time zone.
 - **The door** checks type, range and form of everything, and picks from lists where it can. A refusal is HTTP 422 in plain words, and saves nothing. The type of every field is checked before it is looked up: a list where a word belongs gets the plain refusal, never a 500.
+- **Names are in every script.** A person's name, and any other name or title that a person types, may hold letters of every script, the marks that go with them, digits, spaces, hyphens, full stops, and straight and curly apostrophes. The vowel signs of Hindi and the points of Hebrew are marks, not letters (Unicode categories `Mn` and `Mc`), and Persian uses the invisible joiner U+200C: `\w`, `[A-Za-z]` and `isalpha()` refuse them. Refuse only what is empty, too long or holds control characters, and make it safe where it is shown, not by refusing it at the door. Save it as typed. Section 11, 3 tries it.
 - **Type hints.** Hint the `tx` you are handed and what your `find` returns, and run the check of the manual ("The kit's calls have type hints") before the first deploy and before you finish. It must report no error in your files; say in the README what it found.
 - **A limit on what the public can press**, on the live system, with the kit's `allow`: `caller-limit` for one caller, `total-limit` in all. Both are settings in the environment of the Service, because a room of people shares one address. What the person reads at the limit is in `caller-limit`. For a session in a room set `..._PER_CALLER` to that row's number for a room the day before, and back afterwards. The README gives the setting's name and the place in Render's dashboard.
 - **Connections to the database**: see `connections`, for the plan you chose, and leave `warm` as it is: a warm connection is never closed. Those the kit opens beside your pool count too. All programs together stay under `connection-share`, also during a deploy, when the old and the new copy both hold theirs.
@@ -149,7 +154,7 @@ On a laptop: write `render.yaml` exactly as this section says, and do nothing of
 
 **Starting.** The manual's start line, with `--workers` and `--threads` from `web-threads`. Leave Render's `--preload` alone: start no thread and open no connection of your own while a program loads. Pin `PYTHON_VERSION`.
 
-**Being well.** Each web program has `/live`, which touches nothing and is its `healthCheckPath`. The Service has `/health` for the database, the stores and the External Service, asked with plain requests. Give the kit's `Service` `ignore=("/observe", "/live", "/health", "/refresh")`.
+**Being well.** Each web program has `/live`, which touches nothing and is its `healthCheckPath`. The Service has `/health` for the database, the stores and the External Service, asked with plain requests. **A health answer asks what it reports on**, at that moment and with a time limit: never "the database is well" from a route that did not ask the database. What was not asked is left out. Give the kit's `Service` `ignore=("/observe", "/live", "/health", "/refresh")`.
 
 **Workers.** An error in one turn is logged and the thread goes on after `error-pause`. If a thread is gone, the program ends with an error and Render starts it again. A Worker that finds no tables yet waits and tries again.
 
@@ -174,6 +179,8 @@ A small, finished app with the prompt's name: plain, calm, one accent colour, la
 - After the form, one card for their piece of work, with its number and where it stands, in the prompt's words. The page asks again at the pace of `page-asks` through a route under `/refresh`, and needs no reload.
 - **They see only their own.** How they are known is in `no-sign-in`: while that row stands, the number is the key to that one piece of work, and the page keeps it in the browser. No route lists work to a customer.
 - **What a person has just done stands on their own page**, wherever in a list they were: `own-action`, and `new-elsewhere` for what others add meanwhile. How: `kit/ENGINEERING-DEFAULTS.md`, "A page that shows part of a list". The same holds for the owner's pages.
+- **A list that can grow for ever is read in parts**, on the owner's pages too, and a page that asks again by itself never reads the whole of it again (`kit/ENGINEERING-DEFAULTS.md`, "A page that shows part of a list").
+- **A button that removes, cancels or destroys** something asks first, in words that say what will be gone, or can be undone: `asks-first`. The owner's pages too.
 - **Two open tabs never lose each other's work.** What the page keeps in the browser is read again just before each write, and only this page's own entry is changed. Test it with two tabs.
 - **Work that waits for the customer is never called stopped or late.** "This has stopped" never stands beside "choose another card".
 - **Nothing unfinished ever leaves the page**; for what is unpaid see `unpaid-work`. It stays after a reload and beside a new one, with its number, its words and the way to put it right, until it has ended. What then becomes of it is in `finished-work`. So "start another" never hides an unfinished one.
@@ -227,11 +234,13 @@ One for each requirement, from section 5 of the prompt, with its numbers. The fi
 
 ## 11. Done means
 
+**A first look comes long before this.** Once the pages open and the first simulation has held, tell the person so, without waiting for an answer, and go on: the addresses, how each kind of person gets in, and that nothing is proven yet. On a laptop say too that the counted runs begin with `--fresh`: it wipes what they saved until then, and makes new keys and links. That message is not "done". What follows is.
+
 Show the output of each. On a laptop: section 12 says how 1, 3, 4, 7, 8 and 9 are done there. The others are the same.
 
 1. **Five counted runs** of `simulate.py`, all HELD, exit 0. Each starts at least three minutes after the one before ended, with no deploy in between, the first at least five minutes after the last deploy. One BROKEN means: find out why, mend the system and not the simulation, and count five again. Show the timed numbers of all five, and name any that passed with less than `thin-margin` to spare.
 2. **A live customer is not held up.** In at least two of those runs, send one live piece at the thickest moment of the burst and one while the outside service fails. Each first step a person waits for is taken within the time of `answer-time`. Print the waits. Once, put 1,000 pieces of work in one practice run and start the five simulations beside it. They hold. This is not one of the five counted runs.
-3. **Refusals**: a `sim-` run not handed out; `report` for `live`; the pretend company without its secret; the console without the key and with a wrong one; a live support action without the key; the board without its word; a number that does not exist; a form that makes no sense; one more than the limit for one caller (print what they read; nothing is saved); and after twenty wrong words for the board, the right one, which opens it.
+3. **Refusals**: a `sim-` run not handed out; `report` for `live`; the pretend company without its secret; the console without the key and with a wrong one; a live support action without the key; the board without its word; a number that does not exist; a form that makes no sense; one more than the limit for one caller (print what they read; nothing is saved); and after twenty wrong words for the board, the right one, which opens it. **And what must not be refused**, wherever a person can type a name: a Persian one (`مریم‌السادات`, with its invisible joiner), a Hindi one (`प्रिया शर्मा`), a Hebrew one with points (`שָׂרָה`), and `O’Brien` with the curly apostrophe. Each is saved, and shown as it was typed.
 4. **The pages in a real browser**, at 390 by 844 and 1366 by 850, no sideways scroll. The product has no error in the browser's console from its first load. The admin console has none once the key is accepted; count the 401s before it. Walk each page of the prompt to its end. Be refused by the outside service, read the words, start another, reload, and put the first one right. Drop the answer of one send and see that one is saved. On the console: closed without the key, open with it; all simulations in one start; one proof link; the live piece found by its number; both `mend` cases solved at the phone size; "What powers this" for each block, nothing red. Every time is in the home zone. Save screenshots of the real window in `screenshots/`.
 5. `check_actions.py --url ...` presses each action twice: the first does something, the second answers "nothing to do", and nothing is charged twice.
 6. `CODE-REVIEW.md` (manual) says every "no". Each prints `nothing found`: `python -m kit.checks.check_owns design.json .`, `python -m kit.checks.check_finishers design.json .`, `python -m kit.checks.check_standing README.md`, `python -m kit.checks.check_review CODE-REVIEW.md design.json`. Checksums of `kit/` before and after are the same.
@@ -247,13 +256,13 @@ Show the output of each. On a laptop: section 12 says how 1, 3, 4, 7, 8 and 9 ar
 13. **A form that was open for a while**, where a person can change a thing whose count, seats or balance moves by itself: open the form, let one be bought, then save. A new price leaves the count right, and a count set by hand is refused in plain words (`kit/ENGINEERING-DEFAULTS.md`, the section of that name).
 14. **An action from an older part of a list**, where a page shows a list in parts and something can be added to it. In a real browser, with more than two parts in the list: go to an older part, by each way the page has (scrolling, "Go to a day"), add one, and see it on the same page with no reload. Twenty times, half of them while somebody else adds one too, and five more with the page's reads of the list held back for two seconds. Then go to an older part and let somebody else add one: the page says so, and its button shows it. Print how many of each were seen: all of them (`kit/ENGINEERING-DEFAULTS.md`, "A page that shows part of a list").
 
-**`README.md`**, for an owner who is not an engineer, in this order: the monthly cost; the business defaults, under the heading "Business defaults the page did not choose"; the ask; what to do when something looks wrong (the board, then the support desk); where the keys are found in Render's dashboard, never the keys; the addresses; the five requirements, each with the command that shows it; the blocks and arrows as a text diagram; how halfway work is finished, place by place, with the longest it can take; the seven questions word for word, each with its honest answer; what Render backs up on this plan and what it does not; what you chose where the prompt was silent; the limits (what is pretend, what is missing, the most it can do in a minute, the limits on callers and how to raise them, the kit's own limits on starts and how long it keeps a practice run); how to deploy from nothing; the exact commands that take down these resources and no others, for a person to run.
+**`README.md`**, for an owner who is not an engineer, in this order: the monthly cost; the business defaults, under the heading "Business defaults the page did not choose"; the ask; what to do when something looks wrong (the board, then the support desk); where the keys are found in Render's dashboard, never the keys; the addresses, and beside each **how each kind of person gets in**: what they need (nothing, a link of their own, a word), the name under which it is kept or the page that hands it out, and the steps to open the page as one customer and as the owner, never the key or the link itself; the five requirements, each with the command that shows it; the blocks and arrows as a text diagram; how halfway work is finished, place by place, with the longest it can take; the seven questions word for word, each with its honest answer; what Render backs up on this plan and what it does not; what you chose where the prompt was silent; the limits (what is pretend, what is missing, the most it can do in a minute, the limits on callers and how to raise them, the kit's own limits on starts and how long it keeps a practice run); how to deploy from nothing; the exact commands that take down these resources and no others, for a person to run.
 
 **"Business defaults the page did not choose"** lists every row of `kit/BUSINESS-DEFAULTS.md` you applied, by name, with its value and one sentence on what a person notices, so that the owner sees what the page did not say. Go through that file row by row. Leave out what the prompt itself set. Add what a person can notice and neither the prompt nor a row covers, marked "chosen by the builder". Under it, name each row of `kit/ENGINEERING-DEFAULTS.md` you changed, with the old value, the new one and the reason; they stand in `SPIKE-LOG.md` too.
 
 **On a laptop**, last, for a system on Render (`kit/manual/laptop.md`): `--check`, `--fresh`, one run of `simulate.py` while you count each program's database connections, `--stop`. Report how many held, and why, if not all.
 
-**Your last message** begins with "Business defaults the page did not choose", the same list with the same values, and beside it the engineering rows you changed. Then: the addresses, the five runs in one table, what is running and what it costs, what you chose, what is not honoured, and that nothing was taken down. It holds no key. Every number of `kit/ENGINEERING-DEFAULTS.md` or of these rules that you changed is in that list with its old value, its new value and the reason; a change told only in `SPIKE-LOG.md` is a change not told.
+**Your last message** begins with "Business defaults the page did not choose", the same list with the same values, and beside it the engineering rows you changed. Then: the addresses, and where the README says how each kind of person gets in; the five runs in one table, what is running and what it costs, what you chose, what is not honoured, and that nothing was taken down. It holds no key. Every number of `kit/ENGINEERING-DEFAULTS.md` or of these rules that you changed is in that list with its old value, its new value and the reason; a change told only in `SPIKE-LOG.md` is a change not told.
 
 ## 12. A build on this laptop only
 
@@ -261,10 +270,17 @@ For a prompt that says `this laptop`. The system is the same one: the same block
 
 **Setting up.** Make a virtual environment in the folder, `python3 -m venv .venv`, and use its Python for everything. Install `kit/laptop/requirements-laptop.txt` and the `requirements.txt` of every block in it. Run `python -m kit.laptop --doctor` once. Keep the code in a local git repository (`git init`, commits, no remote).
 
-**Starting.** In the background, with what it says in a file that git ignores: `mkdir -p .work`, then `python -m kit.laptop > .work/laptop.log 2>&1 &`. It is up when the file says "Running on this laptop". After a change of code, of `render.yaml` or of a page: `--stop`, then start again. `.work/` is not in git: whoever starts from a copy has to make it first.
+**Starting.** In the background, in a session of its own, with what it says in a file that git ignores: the command under "start" in "The start and stop commands in the README" below. A plain `&` is not enough, and `nohup` does not help: the launcher stops when the terminal or the tool that started it goes. It is up when the file says "Running on this laptop". After a change of code, of `render.yaml` or of a page: `--stop`, then start again. `.work/` is not in git: whoever starts from a copy has to make it first.
 - **The addresses** are `http://127.0.0.1:<port>`, each with the `port` that stands under its program in `local/state.json`. Use them as they are, not with `localhost`. Write none of them into a file of the design but the README.
 - **The ports** start at 8600. One that is taken is passed over by itself. If other systems run on this computer, give this one a range of its own at the first start, `--port-base 9800` for example: any number from 1024 to 32000 with twenty free ports after it. Later starts keep the same ports. Only after `--fresh` it has to be given again.
 - **The keys** are in `local/secrets.json`: `OWNER_KEY`, and the others as `<program>.<name>`, such as `<prefix>order-service.BOARD_KEY`. Where section 7 says to read a key from Render, read it there, in the same careful way. `.work/laptop.log` holds the owner's key too: do not print that file whole.
+
+**"Running" must be true after you are gone.** Before you say that the system is running:
+1. Start it with the command below. The launcher must lead a session of its own: with the `pid` in `local/launcher.pid`, `python -c "import os; print(os.getsid(<pid>) == <pid>)"` says `True`. (Not on Windows: see below.)
+2. Let the command that started it end. Then, from a fresh shell and as the last thing before your last message, ask the Service's `/health` and open the product's page.
+3. Some AI tools end everything they ever started when their session closes, however it was started. You cannot see that from inside. So the last message says "It was running at <time>, asked from a fresh shell. If its page does not open, start it with:" and the start command.
+
+If 1 or 2 fails, and on Windows, where this way of starting has not been tested, do not write that it is running. Write that the person has to start it, and give the command.
 
 **The cost.** It costs nothing. Add up all the same what the plans in `render.yaml` would cost a month on Render. If that is more than the prompt allows, do not stop: say it in the README and in the last message.
 
@@ -290,6 +306,15 @@ For a prompt that says `this laptop`. The system is the same one: the same block
 - **The Service, when the design has no Worker**: `kill -9 <pid>` in the middle of the burst, with a page of the product open. The page says what the prompt says it should. Then `--stop` and start, while the senders keep trying: everything that was accepted is there, once.
 - A wait of six minutes is not needed: a killed program is gone at once.
 
+**What the page asks for and a laptop cannot give.** A page is written for the cloud too, so some of its sentences cannot be met here. Do not change the page, and do not build something in their place. Go through its sections 2, 4, 5, 6 and 7. Each sentence of these kinds stands in the README under "Not met on a laptop", word for word, with `not met on a laptop:` and the reason, and in the last message. A requirement whose simulation held has held: what is listed is only the part of it below.
+
+| The page says | Reported as |
+|---|---|
+| that what is saved is backed up | not met on a laptop: there is one copy, in `local/` on this computer, and nothing copies it |
+| that somebody uses it on a phone, on another computer or from a link they were sent | not met on a laptop: it opens on this computer only. The pages were tried here in a window of a phone's size, which is not a phone |
+| that stopped work is finished with nobody pressing anything | not met on a laptop when a program itself has died: nothing here starts it again. A person stops the system and starts it, and then the work is finished by itself. What the timer finished with no restart, in "Stopped for real", may be said as it was seen |
+| that something happens at an hour of the day | not met on a laptop while the computer is off or asleep, or the system is stopped. What the page says about a missed hour is done at the next start, and that is tested |
+
 **What only a build on Render can show.** Put this list in the README, under "Not checked, because this was built on a laptop", and in the last message. Never write that one of them holds:
 - that Render accepts `render.yaml`;
 - that the programs fit the memory and the processor of their plans;
@@ -312,15 +337,17 @@ python -m pip install -r kit/laptop/requirements-laptop.txt -r <block>/requireme
 # start. It is up when .work/laptop.log says "Running on this laptop"
 . .venv/bin/activate
 mkdir -p .work
-python -m kit.laptop --port-base 9800 > .work/laptop.log 2>&1 &
+python -c "import subprocess as s, sys; s.Popen([sys.executable, '-m', 'kit.laptop', '--port-base', '9800'], stdin=s.DEVNULL, stdout=open('.work/laptop.log', 'w'), stderr=s.STDOUT, start_new_session=True)"
 
 # stop
 . .venv/bin/activate
 python -m kit.laptop --stop
 ```
 
+It goes on when the terminal is closed, until `--stop` or until the computer is turned off. On Windows write these instead: `py -m venv .venv`, then `.venv\Scripts\python` wherever `python` stands above, no line with `activate`, and as the start `.venv\Scripts\python -m kit.laptop --port-base 9800` in a window that stays open.
+
 **Run them once as they stand there**, before the last message: `git clone` this folder into a new one outside it, and there do the three parts, copied from the README. The product's page must open. The ports that your own system holds are passed over, so both can run. Stop the copy, delete it, and show the output.
 
-**Your last message** is the one of section 11, with the laptop's addresses, how to start and stop it, whether it is running now, the list above, and what it would cost on Render. Leave it running if you can.
+**Your last message** is the one of section 11, with the laptop's addresses, how to start and stop it, whether it is running now (as "Running" above says it), what is not met on a laptop, the list of what only Render can show, and what it would cost on Render. Leave it running if you can.
 
 **To Render, later.** The person changes `this laptop` to `Render` on the prompt's third line and asks you to deploy. Then what is in the folder stays as it is. Do section 1 for Render, "Deploying without clicking" in section 7, and all of section 11 on the live address, and write the README anew for Render. New keys are made there, and nothing saved on the laptop goes along: say so first.

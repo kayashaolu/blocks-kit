@@ -2,28 +2,30 @@
 
 Write one page that describes a system. An AI tool builds it from seven building blocks, runs it on your own computer or on the internet, and tests it. A console shows you what happens inside.
 
-Version 0.15.2. Made by [Systems Thinking Lab](https://systemthinkinglab.ai).
+Version 0.15.3. Made by [Systems Thinking Lab](https://systemthinkinglab.ai).
 
 **Who this is for:** you do not need to be a programmer, but you do need to be able to set up a tool like Claude Code on your own computer by yourself; if that is beyond you today, start with the Lab's free weekly session and [courses](https://systemthinkinglab.ai).
 
 **New here? Read [START-HERE.md](START-HERE.md).** It says what you need, what it costs, and how to build your first one.
 
-Here is one system built this way, a crew chat for a moving company. On the left is the app its people use. On the right is the console that comes with it.
+Here is one system built this way: the messaging example, a crew chat for a moving company. On the left is the app its people use. On the right is the console that comes with it.
 
-<img src="pictures/app.png" alt="The crew chat on a phone" width="230"> <img src="pictures/console.png" alt="The console of the same system" width="560">
+<img src="pictures/app.png" alt="The crew chat on a phone" width="230"> <img src="pictures/console.png" alt="The console of the same crew chat" width="560">
 
 ## What the console is for
 
 Every system built with the kit comes with a console. It does two jobs.
 
 - **It shows you how your system works.** The diagram is your own system, drawn from the seven blocks, and it moves as work passes through. You can play back any piece of work step by step.
-- **It lets you run your system.** When something goes wrong, the support desk says what is going on, what is stuck, where it stopped and why, in plain words. From there you can act, with a button for each way work can get stuck: put it back in line, take the step that did not happen, ask the outside service again, or cancel it. You do not need to read code or logs to do this.
+- **It lets you run your system.** When something goes wrong, the support desk says what is going on, what is stuck, where it stopped and why, in plain words. The kit asks every build to supply a button for each way its work can get stuck: put it back in line, take the step that did not happen, ask the outside service again, or cancel it. A build can fall short of that, and the reports in `examples/` say where ours did: in the photo gallery, a stuck photo has no button. In the crew chat nothing can stop halfway, so its desk has nothing to mend.
 
 You will not become a programmer this way. You will come to understand your own system the way an architect does: what its parts are, what each one is for, and where to look when something breaks.
 
-![A piece of work that stopped, found on the support desk](pictures/stuck.png)
+This picture is from the photo gallery example, in a test that stops a publish halfway on purpose. The console has found it, and says how far it came:
 
-For engineers: the kit is Python. Each block is a thin wrapper that writes down what it did, and the console shows that record as a support desk and a living diagram.
+![The photo gallery example: a publish that stopped halfway, found on its console](pictures/stuck.png)
+
+For engineers: the kit is Python. Each block is a thin wrapper that writes down what it did, and the console shows that record as a support desk and a living diagram. A framework is something you write code in, and a template is an app you start from and change. Here the page is what you write and keep: an AI tool writes the programs from it, by the rules in [kit/BUILD.md](kit/BUILD.md), on top of the kit's blocks, console and checks. `examples/` holds pages and reports on what was built from them, not code; the code to read is in `kit/` and `demo/`.
 
 **The [seven building blocks](https://systemthinkinglab.ai/learn/building-blocks/7-building-blocks/):** Service, Worker, Key-Value Store, File Store, Queue, Relational Database, Vector Database.
 Outside the system stand three more: User, External Service, Time.
@@ -39,14 +41,14 @@ The kit is made by [Systems Thinking Lab](https://systemthinkinglab.ai). The sev
 
 A page says on its third line where its system runs.
 
-- **On your laptop. Start here.** The whole system is built, run and tested on one computer, console included, and no cloud account is touched: Python 3.11 or newer, no Docker, and nothing to pay but your AI tool's plan. It opens on that computer only. Runs on Linux, Mac and Windows.
-- **In the cloud, on [Render](https://render.com).** For a system that other people can open. The same folder goes there unchanged. Render is the only cloud the kit supports. Others are planned. It costs money each month until you take it down: from about $26 for the smallest example.
+- **On your laptop. Start here.** The whole system is built, run and tested on one computer, console included, and no cloud account is touched: you need Python 3.11 or newer and `git`, and pay nothing but your AI tool's plan. It opens on that computer only. Runs on Linux, Mac and Windows.
+- **In the cloud, on [Render](https://render.com).** For a system that other people can open. The same folder goes there unchanged. Render is the only cloud the kit supports. Others are planned. It costs money each month until you take it down: from about $26 for the smallest example, at December 2026 prices. [START-HERE.md](START-HERE.md) says why the reports name less.
 
 [KNOWN-LIMITS.md](KNOWN-LIMITS.md) says what a build on a laptop cannot show.
 
 ## What you need
 
-An AI tool that can write and run code for you, such as Claude Code: one that reads and writes files on your computer and runs commands. A chatbot in a browser tab is not enough, because it can only answer in words.
+An AI tool that can write and run code for you: one that reads and writes files on your computer and runs commands. We have built with Claude Code and with Codex. A chatbot in a browser tab is not enough, because it can only answer in words.
 
 ## Where to start
 
