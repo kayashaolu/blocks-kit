@@ -1,0 +1,11 @@
+waitress
+pyyaml
+psutil
+pixeltable-pgserver>=0.7,<0.8
+valkeylite; sys_platform != "win32"
+fakeredis[lua]
+flask
+psycopg[binary]
+redis
+tzdata; sys_platform == "win32"
+tzlocal; sys_platform == "win32"

@@ -1,0 +1,126 @@
+{
+  "//": "Every key that design.json may have, in one made-up design. A key that begins with // is a comment: the kit does not look at it. Leave them out of yours: design.json is public. Not every key belongs in every design: those marked optional can go.",
+
+  "//name": "The console is called '<name> Admin'. ask: what the person asked for, in their words. about: the first line of the first screen.",
+  "name": "Box Shop",
+  "ask": "I sell gift boxes and lose orders when it is busy.",
+  "about": "This is the ordering system of a box shop.",
+  "//home_zone": "Required. The app's time zone, by its IANA name.",
+  "home_zone": "America/Los_Angeles",
+  "//money": "Optional. Put before values whose name ends in _cents.",
+  "money": "$",
+  "//keep_hours": "Optional. Hours the live record is kept: 24 if left out, 1 at least, 744 at most.",
+  "keep_hours": 168,
+  "//purse": "Optional, only with a language model. Tries a day are daily / cost. simulations: 'shared', or 'own' for a second purse of the same size.",
+  "purse": { "daily": 100, "cost": 1, "simulations": "shared" },
+
+  "//work": "One kind of work (an object), or a list with one for each kind.",
+  "work": [
+    {
+      "//one": "The word for one piece of work, and for many. Without ids: every id that no other kind claims. At most one kind may be so.",
+      "one": "order", "many": "orders",
+      "//path": "The steps of a healthy piece of work, in order. block and action as in the event record; actor is who did it.",
+      "path": [
+        { "//": "name: two or three words. says: the sentence when it happened, where {name} is a detail and {subject} the subject. expected: optional, the end of a sentence that begins with 'Next, '. within: seconds after the step before it, 60 if left out.",
+          "name": "Written down", "actor": "order-service", "block": "orders-db", "action": "insert", "with": { "table": "orders" },
+          "says": "The order was written down.", "within": 30 },
+        { "name": "In line", "actor": "order-service", "block": "order-queue", "action": "put on", "within": 30,
+          "says": "It was put in line.", "expected": "order-service should have put it in line" },
+        { "//": "with: optional, details that must be the same (the note of the write, its table). subject: optional, a pattern such as 'photos/*'. repeats: optional, it may be tried again and is then shown as 'Try 2'.",
+          "name": "Packed", "actor": "packing-worker", "block": "orders-db", "action": "update", "with": { "table": "orders", "status": "packed" },
+          "says": "Packed in box {box_id}.", "expected": "packing-worker should have packed it", "within": 60, "repeats": true }
+      ],
+      "//words": "Optional. Sentences for lines that are not on the path. The first that fits is used. failed: true or false.",
+      "words": [
+        { "block": "card-company", "action": "called", "failed": true, "says": "The card company did not answer." },
+        { "block": "order-service", "action": "request", "subject": "POST /orders/*/cancel", "says": "The buyer cancelled." }
+      ],
+      "//ends": "Optional. Every early end: a cancellation, an undo, a delete of the one row. name: required, the desk says it. until: optional, what a person has to do before it goes on; the desk then says 'Nothing more happens until <until>.'",
+      "ends": [
+        { "name": "The order was cancelled", "block": "orders-db", "action": "update", "with": { "status": "cancelled" } },
+        { "name": "The card was refused", "block": "orders-db", "action": "update", "with": { "status": "refused" }, "until": "the buyer gives another card" }
+      ],
+      "//finisher": "Required: this, or { none: the reason }. Optional in it: for, none_for. See the manual, 'Work left halfway'.",
+      "finisher": { "schedule": "finish-orders", "after": 60, "does": "finish", "tries": 3 },
+      "//actions": "Optional. What a support person can do. did: 'A support person <did>.' will: what will happen, in full sentences. when.next: names of path steps; it is offered when the work is stuck before one of them. service: only if another Service than the main one carries it.",
+      "actions": [
+        { "id": "send-again", "name": "Send it again", "did": "sent it again", "service": "order-service",
+          "will": "The order is made due now, and packing-worker takes it up again. The buyer pays nothing more.",
+          "when": { "next": ["In line", "Packed"] } }
+      ],
+      "//cases": "Optional. As cases at the end of this file, for this kind only.",
+      "cases": []
+    },
+    {
+      "//ids": "Which ids are this kind's: * stands for the part that differs. A list is allowed. short: optional, which part of an id the diagram shows (1 the first, -1 the last, or a list).",
+      "one": "refund", "many": "refunds", "ids": "refund-*", "short": 2,
+      "path": [
+        { "name": "Asked for", "actor": "order-service", "block": "orders-db", "action": "insert", "with": { "table": "refunds" }, "says": "The refund was asked for." }
+      ],
+      "finisher": { "none": "The owner pays refunds by hand and nothing waits for a program." }
+    }
+  ],
+
+  "requirements": [ { "id": "1", "text": "Every order is packed, and none is lost." } ],
+
+  "//blocks": "name: the one used in code. type: exactly one of Service, Worker, Key-Value Store, File Store, Queue, Relational Database, Vector Database, User, External Service, Time. what: one sentence, what this kind of block is. why: one sentence, why this design has it. talks_to: the blocks it calls; these are the arrows.",
+  "blocks": [
+    { "//": "user: optional, the User calls this one. Without any: the Services that nobody calls. position: optional, column and row in the drawing, from 0; left out, the kit draws it. shown (here said: what its support actions answer): text that is not about a person.",
+      "name": "order-service", "type": "Service", "user": true, "position": [1, 0], "shown": ["said"],
+      "what": "A Service answers right away.", "why": "It takes each order.", "talks_to": ["orders-db", "order-queue"] },
+    { "name": "order-queue", "type": "Queue",
+      "//health": "Optional, on any block but Time: other numbers for its health. The names are in the manual, 'The support desk'.",
+      "health": { "oldest_amber": 120 },
+      "what": "A Queue holds work until someone takes it.", "why": "Orders wait here when it is busy.", "talks_to": [] },
+    { "//": "copies: optional, for a Worker, how many run at once. Without it: those seen.",
+      "name": "packing-worker", "type": "Worker", "copies": 3,
+      "what": "A Worker does jobs in the background.", "why": "It packs and charges each order.", "talks_to": ["order-queue", "orders-db", "card-company"] },
+    { "name": "orders-db", "type": "Relational Database",
+      "what": "A Relational Database keeps records in tables.", "why": "It is the record of every order.", "talks_to": [],
+      "//owns": "What is its own: tables, or folder for a File Store, or tables and in for another block with rows of its own.",
+      "owns": { "tables": ["orders", "refunds"] },
+      "//runs_on": "Optional. The platform's own name, kind and plan. No address, no secret.",
+      "runs_on": { "name": "shop-db", "kind": "Render Postgres", "plan": "basic-1gb" },
+      "//tables": "Only for a Relational Database: the ONLY tables and columns that can be read. work_id: the column with the id of the work. newest_by: the column to sort by. shown and hidden: see kit/manual/watching.md.",
+      "tables": {
+        "orders": { "about": "One row for each order.", "columns": ["order_id", "status", "city", "phone", "due_at", "made_at"],
+                    "work_id": "order_id", "newest_by": "made_at", "shown": ["city"], "hidden": ["phone"] }
+      } },
+    { "name": "card-company", "type": "External Service", "health": { "failed_red": 0.7 },
+      "what": "An External Service is somebody else's system.", "why": "It takes the money. It is pretend, and fails on purpose.", "talks_to": [],
+      "owns": { "tables": ["card_charges"], "in": "orders-db" } },
+    { "//": "schedules: see kit/manual/time.md. at is a whole hour at home: 2 is done at 03:00 on the spring night, 1 once on the autumn night.",
+      "name": "clock", "type": "Time",
+      "what": "Time starts work that nobody presses a button for.", "why": "It has stopped orders picked up.", "talks_to": ["packing-worker", "order-queue"],
+      "schedules": [
+        { "name": "finish-orders", "every": "5 minutes", "worker": "packing-worker", "run": "packing_worker.finishers:finish_orders" },
+        { "name": "morning-count", "one": "morning count", "many": "morning counts", "every": "day", "at": 9, "put_on": "order-queue",
+          "message": "morning-count-{due}", "catch_up": 7,
+          "finisher": { "none": "A count that is missed is not made up: the next morning counts again." } }
+      ] }
+  ],
+
+  "//simulations": "id: letters and digits only. evidence: links beside the verdict, each jumps to the moment that proves it. trace plays one piece of work, by its work_id. moment: first (if left out), last, end, busiest, failed, or an action. table shows its rows.",
+  "simulations": [
+    { "id": "1", "requirement": "1", "title": "One order goes through",
+      "evidence": [
+        { "label": "Follow the whole order", "trace": "order-1" },
+        { "label": "What was refused", "block": "orders-db", "moment": "refused" },
+        { "label": "All the rows", "block": "orders-db", "table": "orders", "moment": "end" }
+      ] }
+  ],
+  "//exercises": "Optional. Runs that leave something broken for a person to mend.",
+  "exercises": [ { "id": "lost", "title": "Six orders, and one that got lost" } ],
+  "//cases": "Optional. Support tickets. simulation: the id of a simulation or an exercise. proof: lines that the right story holds (actor, block, action, with, failed). mend, instead of proof: solved when the broken one is finished.",
+  "cases": [
+    { "id": "late", "simulation": "1", "title": "Charged late", "ticket": "A buyer says they were charged late. Find the order and say what happened.",
+      "hint": "Look for a call that failed.", "proof": [ { "block": "card-company", "action": "called", "failed": true } ],
+      "answer": "The card company did not answer the first time, so we asked again." },
+    { "id": "gone", "simulation": "lost", "title": "Nobody packed it", "mend": true, "ticket": "An order never came. Put it right.",
+      "hint": "Look under what is stuck.", "answer": "It was never put in line. The system normally finds this by itself." }
+  ],
+  "//actions": "Optional. Buttons on the console that POST {} to a path of the main Service.",
+  "actions": [ { "title": "Reset the shelf", "path": "/shelf/reset", "about": "Every box goes back to its place. Nothing is deleted." } ],
+  "//laptop": "Optional. Only for what render.yaml cannot say to a laptop. The name is the one in render.yaml.",
+  "laptop": { "services": { "packing-worker": { "command": ["python", "-m", "packing_worker.main"], "copies": 1 } } }
+}

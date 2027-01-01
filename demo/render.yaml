@@ -1,0 +1,84 @@
+# The demonstration as a design's render.yaml would describe it. Paths start at the top of this repository:
+#   python -m kit.laptop --render demo/render.yaml
+# It is read by the laptop mode. It has never been applied to Render, and the plans in it are not checked.
+databases:
+  - name: shelf-records
+  - name: shelf-vectors
+
+services:
+  - type: keyvalue
+    name: shelf-kv
+    ipAllowList: []
+
+  - type: web
+    name: photo-files
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r demo/requirements-programs.txt
+    startCommand: MALLOC_ARENA_MAX=2 gunicorn --threads 32 --keep-alive 120 kit.programs.file_server:app       # a phone's upload holds a thread while it lasts
+    healthCheckPath: /health
+    disk: { name: photo-disk, mountPath: /var/data, sizeGB: 1 }
+    envVars:
+      - { key: FILES_DIR, value: /var/data/files }
+      - { key: FILES_BLOCK, value: photo-files }
+      - { key: FILES_SECRET, generateValue: true }
+      - { key: DATABASE_URL, fromDatabase: { name: shelf-records, property: connectionString } }
+      - { key: FILES_ORIGINS, fromService: { type: web, name: photo-shelf-admin, envVarKey: RENDER_EXTERNAL_URL } }
+      # The product's page, which sends photos straight here with a ticket.
+      - { key: FILES_UPLOAD_ORIGINS, fromService: { type: web, name: photo-service, envVarKey: RENDER_EXTERNAL_URL } }
+
+  - type: web
+    name: photo-service
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r demo/requirements-programs.txt
+    # Each open page holds a thread (kit/outside/live.py takes 100 at most here), and ordinary requests need the rest.
+    # MALLOC_ARENA_MAX and --keep-alive: see "The start line" in kit/README.md.
+    startCommand: MALLOC_ARENA_MAX=2 gunicorn --threads 128 --keep-alive 120 --graceful-timeout 10 --bind 0.0.0.0:$PORT demo.photo_service.app:app
+    healthCheckPath: /health
+    envVars:
+      - { key: RECORD_DATABASE_URL, fromDatabase: { name: shelf-records, property: connectionString } }
+      - { key: VECTOR_DATABASE_URL, fromDatabase: { name: shelf-vectors, property: connectionString } }
+      - { key: REDIS_URL, fromService: { type: keyvalue, name: shelf-kv, property: connectionString } }
+      - { key: FILES_ADDRESS, fromService: { type: web, name: photo-files, property: hostport } }
+      - { key: FILES_SECRET, fromService: { type: web, name: photo-files, envVarKey: FILES_SECRET } }
+      - { key: FILES_PUBLIC, fromService: { type: web, name: photo-files, envVarKey: RENDER_EXTERNAL_URL } }
+      - { key: OWNER_KEY, generateValue: true }          # opens the console: read it in Render's dashboard, never here
+      # The print shop stand-in runs inside this program and is reached by its public address.
+      - { key: PRINT_SHOP_ADDRESS, fromService: { type: web, name: photo-service, envVarKey: RENDER_EXTERNAL_URL } }
+      - { key: ADMIN_URL, fromService: { type: web, name: photo-shelf-admin, envVarKey: RENDER_EXTERNAL_URL } }
+
+  - type: worker
+    name: summary-worker
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r demo/requirements-programs.txt
+    startCommand: python -m demo.summary_worker.worker
+    envVars:
+      - { key: RECORD_DATABASE_URL, fromDatabase: { name: shelf-records, property: connectionString } }
+      - { key: VECTOR_DATABASE_URL, fromDatabase: { name: shelf-vectors, property: connectionString } }
+      - { key: REDIS_URL, fromService: { type: keyvalue, name: shelf-kv, property: connectionString } }
+      - { key: FILES_ADDRESS, fromService: { type: web, name: photo-files, property: hostport } }
+      - { key: FILES_SECRET, fromService: { type: web, name: photo-files, envVarKey: FILES_SECRET } }
+
+  - type: cron
+    name: photo-clock
+    runtime: python
+    schedule: "*/10 * * * *"       # UTC. Every ten minutes, so that what stopped halfway is picked up soon
+    buildCommand: pip install -r demo/requirements-programs.txt
+    startCommand: python -m kit.outside.tick daily-summary finish-summaries finish-photos --design demo/design.json
+    # The finishers run in this job, so it has what they use.
+    envVars:
+      - { key: RECORD_DATABASE_URL, fromDatabase: { name: shelf-records, property: connectionString } }
+      - { key: VECTOR_DATABASE_URL, fromDatabase: { name: shelf-vectors, property: connectionString } }
+      - { key: REDIS_URL, fromService: { type: keyvalue, name: shelf-kv, property: connectionString } }
+      - { key: FILES_ADDRESS, fromService: { type: web, name: photo-files, property: hostport } }
+      - { key: FILES_SECRET, fromService: { type: web, name: photo-files, envVarKey: FILES_SECRET } }
+
+  - type: web
+    name: photo-shelf-admin
+    runtime: static
+    buildCommand: sh kit/console/build-admin.sh demo/design.json demo/simulations.js demo/build/admin
+    staticPublishPath: demo/build/admin
+    envVars:
+      - { key: SERVICE_URL, fromService: { type: web, name: photo-service, envVarKey: RENDER_EXTERNAL_URL } }

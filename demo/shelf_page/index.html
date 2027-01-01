@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Photo Shelf</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0 auto; max-width: 62rem; padding: 1rem; font: 16px/1.45 system-ui, sans-serif; color: #14222b; background: #f5f7f8; }
+    header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    #state { color: #52636c; } #state.on { color: #23803f; font-weight: 600; }
+    form { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0; padding: .8rem; background: #fff; border: 1px solid #cfd8dc; border-radius: 10px; }
+    input, button { font: inherit; min-height: 2.75rem; }
+    input[type=text] { flex: 1 1 14rem; min-width: 0; padding: .4rem .7rem; border: 1.5px solid #52636c; border-radius: 8px; }
+    input[type=file] { flex: 1 1 14rem; min-width: 0; }
+    button { padding: .4rem 1.2rem; background: #14222b; color: #fff; border: 0; border-radius: 8px; font-weight: 600; }
+    button:disabled { opacity: .5; }
+    #said { margin: 0 0 1rem; min-height: 1.45rem; font-weight: 600; }
+    ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .8rem; }
+    li { background: #fff; border: 1px solid #cfd8dc; border-radius: 10px; overflow: hidden; }
+    img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #dfe6e9; }
+    li p { margin: 0; padding: .5rem .7rem; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <header><h1>Photo Shelf</h1><span id="state" role="status">Connecting…</span></header>
+  <form id="add">
+    <input type="file" id="file" accept="image/png,image/jpeg,image/webp" required aria-label="The photo">
+    <input type="text" id="words" maxlength="200" placeholder="A few words about it" required aria-label="A few words about it">
+    <button>Put it on the shelf</button>
+  </form>
+  <p id="said" role="status"></p>
+  <ul id="shelf"></ul>
+  <script src="page/listen.js"></script>
+  <script src="page/shelf.js"></script>
+</body>
+</html>

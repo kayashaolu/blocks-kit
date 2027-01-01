@@ -1,0 +1,53 @@
+# The laptop mode (python -m kit.laptop) on the three systems people have. By hand, or by a push to the branch "ci":
+# minutes on macOS and Windows are dear, so never on main and never by the clock.
+name: laptop
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: laptop-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  laptop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      # What a newcomer does, in the system's own shell
+      - name: Install
+        run: python -m pip install -r kit/laptop/requirements-laptop.txt
+      - name: Doctor
+        run: python -m kit.laptop --doctor
+      - id: smoke
+        name: Smoke, the demonstration starts, answers and stops
+        run: python tests/laptop_smoke.py
+      # The three legs of tests/laptop.sh, without its virtual environment. Each is run whatever became of the one before
+      - name: Suite, on the stand-in key value engine
+        if: ${{ !cancelled() && steps.smoke.outcome == 'success' }}
+        shell: bash
+        run: KIT_TEST_SERVER=waitress python -m kit.laptop.engines --kv fakeredis run -- python -W ignore::ResourceWarning -m unittest discover -s tests -t .
+      # On macOS too it is the engine people get, and the last step runs on it there. The whole suite on it again would
+      # take that job to 28 of its 30 minutes
+      - name: Suite, on Valkey
+        if: ${{ !cancelled() && steps.smoke.outcome == 'success' && runner.os == 'Linux' }}
+        shell: bash
+        run: KIT_TEST_SERVER=waitress python -m kit.laptop.engines --kv valkey run -- python -W ignore::ResourceWarning -m unittest discover -s tests -t .
+      - name: The demonstration used, broken, stopped and started again
+        if: ${{ !cancelled() && steps.smoke.outcome == 'success' }}
+        shell: bash
+        run: KIT_TEST_LAPTOP=1 python -W ignore::ResourceWarning -m unittest -v tests.test_laptop

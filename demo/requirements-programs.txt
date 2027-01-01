@@ -1,0 +1,5 @@
+# What the demonstration's programs need. requirements.txt beside it adds what its screenshots and the tests need.
+flask>=3.1
+psycopg[binary]
+redis
+gunicorn>=26,<28          # the gunicorns the /health thread was run on (kit/README.md)

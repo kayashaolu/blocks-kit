@@ -1,0 +1,193 @@
+{
+  "home_zone": "America/Los_Angeles",
+  "name": "Tool Library",
+  "ask": "Nadia runs a small neighbourhood library that lends out twelve power tools. Today members ask by phone, and one volunteer writes each loan down and goes to look for a tool. She is tired of missed calls and wants a simple app where a member can ask for a tool from their phone and one gets set aside. She would like it to be easy for members, work for all her tools, and be something she can start using next month.",
+  "about": "This is the lending system of a library with twelve power tools.",
+  "money": "$",
+  "work": {
+    "one": "loan",
+    "many": "loans",
+    "finisher": { "schedule": "finish-loans", "after": 600, "does": "finish", "tries": 3 },
+    "path": [
+      { "name": "Asked for", "actor": "loan-service", "block": "loans-db", "action": "insert", "with": { "table": "loans" }, "within": 30,
+        "says": "The loan was written down.", "expected": "loan-service should have written the loan down" },
+      { "name": "In line", "actor": "loan-service", "block": "loan-requests", "action": "put on", "within": 30,
+        "says": "It was put in line for a tool.", "expected": "loan-service should have put it in line for a tool" },
+      { "name": "Taken from the line", "actor": "matching-worker", "block": "loan-requests", "action": "taken", "within": 60, "repeats": true,
+        "says": "matching-worker took it from the line.", "expected": "matching-worker should have taken it from the line" },
+      { "name": "Tool found", "actor": "matching-worker", "block": "loans-db", "action": "update", "with": { "table": "loans", "status": "lent" }, "within": 60,
+        "says": "Tool {tool_id} was set aside for the loan.", "expected": "matching-worker should have found a free tool" },
+      { "name": "Tool returned", "actor": "loan-service", "block": "loans-db", "action": "update", "with": { "table": "loans", "status": "returned" }, "within": 120,
+        "says": "The tool was returned.", "expected": "the member should have brought the tool back" },
+      { "name": "Fee owed", "actor": "loan-service", "block": "loans-db", "action": "insert", "with": { "table": "payments" }, "within": 30,
+        "says": "A fee of {amount_cents} is now owed.", "expected": "loan-service should have written down the fee" },
+      { "name": "Card charged", "actor": "payment-worker", "block": "payment-provider", "action": "called", "within": 60, "repeats": true,
+        "says": "The card company said yes: the fee is charged.", "expected": "payment-worker should have charged the card" },
+      { "name": "Paid", "actor": "payment-worker", "block": "loans-db", "action": "update", "with": { "table": "payments", "status": "charged" }, "within": 60,
+        "says": "It is marked as paid.", "expected": "payment-worker should have marked it as paid" }
+    ],
+    "words": [
+      { "block": "loan-service", "action": "request", "subject": "POST /loans", "says": "A member asked for a tool." },
+      { "block": "loan-service", "action": "request", "subject": "POST /loans/*/return", "says": "The member said the tool is back." },
+      { "block": "tool-places", "action": "stored", "with": { "how_many": 12 }, "says": "All twelve tools were put in their own places." },
+      { "block": "tool-places", "action": "stored", "with": { "how_many": null }, "says": "Tool {subject} is now in place {value}." },
+      { "block": "loans-db", "action": "refused", "says": "The database said no: tool {tool_id} is already lent." },
+      { "block": "loan-requests", "action": "put back", "says": "No tool was free, so it went back in line." },
+      { "block": "payment-provider", "action": "called", "with": { "status": 402 }, "says": "The card company refused this card." },
+      { "block": "payment-provider", "action": "called", "failed": true, "says": "The card company did not answer, or it failed." },
+      { "block": "payment-worker", "action": "retrying", "says": "The charge did not work yet. payment-worker will try again." },
+      { "block": "payment-worker", "action": "failed", "says": "payment-worker gave up for now. It waits for a person, and still tries once an hour." },
+      { "block": "matching-worker", "action": "retrying", "says": "matching-worker will try again." },
+      { "block": "matching-worker", "action": "failed", "says": "matching-worker gave up on it." },
+      { "block": "loans-db", "action": "update", "with": { "change": "put back in line" }, "says": "loan-service marked it to go back in line." },
+      { "block": "loans-db", "action": "update", "with": { "change": "another card saved" }, "says": "Another card was saved for the member." },
+      { "block": "loans-db", "action": "update", "with": { "change": "another try asked for" }, "says": "Another try with the same card was asked for." },
+      { "block": "loans-db", "action": "update", "with": { "change": "to be charged now" }, "says": "The payment was set to be charged now." },
+      { "block": "loans-db", "action": "update", "with": { "change": "to be tried now" }, "says": "The payment was set to be tried now." },
+      { "block": "loans-db", "action": "update", "with": { "change": "cancelled by support" }, "says": "The loan was cancelled. There is no tool and no charge." },
+      { "block": "loans-db", "action": "update", "with": { "status": "failed" }, "says": "The payment is marked as not paid yet." }
+    ],
+    "ends": [
+      { "name": "The loan was cancelled", "block": "loans-db", "action": "update", "with": { "status": "cancelled" } }
+    ],
+    "actions": [
+      { "id": "put-back", "name": "Put it back in line", "did": "put it back in line",
+        "will": "loan-service puts this loan in line again, and matching-worker looks for a tool as usual. The member is not charged anything by this.",
+        "when": { "next": ["In line", "Taken from the line"] } },
+      { "id": "new-card", "name": "Ask the member for another card", "did": "asked the member for another card",
+        "will": "Another card is saved for this member. In this exercise the member says yes at once. payment-worker then charges the fee to the new card, once.",
+        "when": { "next": ["Card charged"] } },
+      { "id": "try-again", "name": "Try the same card again", "did": "asked for another try with the same card",
+        "will": "payment-worker stops waiting and tries the same card now. It sends the same key as before, so the member cannot be charged twice.",
+        "when": { "next": ["Card charged", "Paid"] } },
+      { "id": "end-loan", "name": "End the loan", "did": "ended the loan",
+        "will": "loan-service reports the tool returned in place of the member. The tool becomes free, and the fee is charged as usual.",
+        "when": { "next": ["Tool returned"] } },
+      { "id": "cancel", "name": "Cancel the loan", "did": "cancelled the loan",
+        "will": "The loan ends now. There is no tool and no charge. A tool that was set aside for it is free again. This cannot be undone.",
+        "when": { "next": ["In line", "Taken from the line", "Tool found", "Tool returned"] } }
+    ]
+  },
+  "requirements": [
+    { "id": "1", "text": "A member can ask for a kind of tool for a number of days, and see the loan's status as it changes." },
+    { "id": "2", "text": "The system knows where each free tool is and sets the nearest one aside for a new loan within seconds." },
+    { "id": "3", "text": "One tool is never lent to two members at the same time, even when many loans are asked for together." },
+    { "id": "4", "text": "Thirty members in the same few seconds are all handled, with none lost or left waiting while a tool is free." },
+    { "id": "5", "text": "The member is charged when the tool is returned. A failed charge is tried again and never lost, and no loan is charged twice." }
+  ],
+  "blocks": [
+    { "name": "loan-service", "type": "Service", "user": true,
+      "what": "A Service is a program that waits to be asked and answers right away.",
+      "why": "It takes each loan, tells the member how it stands, and closes it when the tool is back.",
+      "talks_to": ["loan-requests", "loans-db", "tool-places", "payment-provider"] },
+    { "name": "loan-requests", "type": "Queue",
+      "what": "A Queue holds work in the order it arrived until someone is ready to take it.",
+      "why": "When many members ask at opening time, the loans wait in line here instead of being dropped.",
+      "talks_to": [] },
+    { "name": "matching-worker", "type": "Worker", "copies": 3,
+      "what": "A Worker is a program that does jobs in the background, one after another, while nobody waits on the line.",
+      "why": "It takes each loan off the line and gives it the nearest free tool.",
+      "talks_to": ["loan-requests", "tool-places", "loans-db"] },
+    { "name": "tool-places", "type": "Key-Value Store",
+      "what": "A Key-Value Store keeps small facts that can be looked up very fast by a name.",
+      "why": "It holds where each tool is now.",
+      "talks_to": [] },
+    { "name": "loans-db", "type": "Relational Database",
+      "what": "A Relational Database keeps records in tables and can refuse a change that would break a rule.",
+      "why": "It is the record of every loan and payment, and it refuses a second active loan of the same tool.",
+      "talks_to": [],
+      "tables": {
+        "loans": { "about": "One row for each loan.", "work_id": "loan_id", "newest_by": "requested_at",
+          "columns": ["loan_id", "status", "tool_id", "kind", "days", "desk_row", "desk_column", "refused_matches", "requested_at", "lent_at", "returned_at", "cancelled_at"] },
+        "payments": { "about": "One row for each fee.", "work_id": "loan_id", "newest_by": "created_at",
+          "columns": ["loan_id", "status", "amount_cents", "attempts", "last_error", "created_at", "charged_at"] }
+      } },
+    { "name": "payment-worker", "type": "Worker", "copies": 3,
+      "what": "A Worker is a program that does jobs in the background, one after another, while nobody waits on the line.",
+      "why": "It charges every ended loan that is not paid yet, and tries again later when a charge fails.",
+      "talks_to": ["loans-db", "payment-provider"] },
+    { "name": "payment-provider", "type": "External Service", "health": { "failed_red": 0.7 },
+      "what": "An External Service is somebody else's system: we call it, but we do not run it.",
+      "why": "It is the card company that takes the member's money, and here it fails on purpose.",
+      "talks_to": [] },
+    { "name": "loan-clock", "type": "Time",
+      "what": "Time starts work that nobody presses a button for.",
+      "why": "Every ten minutes it has payment-worker pick up any loan that stopped halfway.",
+      "talks_to": ["payment-worker"],
+      "schedules": [
+        { "name": "finish-loans", "every": "10 minutes", "worker": "payment-worker", "run": "demo.example_finishers:finish_loans" } ] }
+  ],
+  "simulations": [
+    { "id": "1", "requirement": "1", "title": "One member borrows a tool",
+      "evidence": [
+        { "label": "Follow the loan block by block", "trace": "member-1" },
+        { "label": "The moment it is paid", "block": "loans-db", "table": "payments", "moment": "last" }
+      ] },
+    { "id": "2", "requirement": "2", "title": "Eight members, nearest tool each time",
+      "evidence": [
+        { "label": "The first member gets a tool", "block": "loans-db", "moment": "update" },
+        { "label": "Where the tools are at the end", "block": "tool-places", "moment": "end" },
+        { "label": "The eight loans and their tools", "block": "loans-db", "table": "loans", "moment": "end" }
+      ] },
+    { "id": "3", "requirement": "3", "title": "More members than tools, all at once",
+      "evidence": [
+        { "label": "The database refuses a second loan of a tool", "block": "loans-db", "moment": "refused" },
+        { "label": "The twenty loans and their tools", "block": "loans-db", "table": "loans", "moment": "end" }
+      ] },
+    { "id": "4", "requirement": "4", "title": "Thirty members at opening time",
+      "evidence": [
+        { "label": "The line at its longest", "block": "loan-requests", "moment": "busiest" },
+        { "label": "The last one leaves the line", "block": "loan-requests", "moment": "last" },
+        { "label": "Thirty loans, none lost", "block": "loans-db", "table": "loans", "moment": "end" }
+      ] },
+    { "id": "5", "requirement": "5", "title": "Twenty loans while the card company fails",
+      "evidence": [
+        { "label": "The first failed charge", "block": "payment-provider", "moment": "failed" },
+        { "label": "It will be tried again", "block": "payment-worker", "moment": "retrying" },
+        { "label": "Twenty payments, all charged", "block": "loans-db", "table": "payments", "moment": "end" }
+      ] }
+  ],
+  "exercises": [
+    { "id": "line", "title": "Six members, and one who never gets a tool" },
+    { "id": "card", "title": "Six loans, and one that is not paid" }
+  ],
+  "cases": [
+    { "id": "no-tool", "simulation": "line", "title": "No tool was ever set aside", "mend": true,
+      "ticket": "A member has a loan number and no tool was ever set aside. Find the loan and put it right.",
+      "hint": "Look under “What is stuck”.",
+      "answer": "The loan was written down but never put in line, so no worker ever saw it. Putting it back in line got the member a tool." },
+    { "id": "unpaid", "simulation": "card", "title": "Returned, but never paid", "mend": true,
+      "ticket": "The books show one loan that was returned and never paid. Find it and put it right.",
+      "hint": "Look under “What is stuck”.",
+      "answer": "The card company refused the member's card, so payment-worker stopped and waited for a person. With another card the fee was charged once." },
+    { "id": "late", "simulation": "5", "title": "Charged late",
+      "ticket": "A member says they were charged late. Find such a loan and say what happened.",
+      "hint": "Open the loans of this run one by one, and look for a call to the card company that failed.",
+      "proof": [
+        { "block": "payment-provider", "action": "called", "failed": true },
+        { "block": "payment-worker", "action": "retrying" },
+        { "block": "loans-db", "action": "update", "with": { "table": "payments", "status": "charged" } }
+      ],
+      "answer": "The card company failed the first time. payment-worker waited a few seconds and tried again with the same key, and the member was charged once." },
+    { "id": "one-tool", "simulation": "3", "title": "One tool, two members",
+      "ticket": "Two loans went for the same tool. Find one that lost, and say what stopped it.",
+      "hint": "Open the loans of this run one by one, and look for the database saying no.",
+      "proof": [
+        { "block": "loans-db", "action": "refused" },
+        { "block": "loans-db", "action": "update", "with": { "status": "lent" } }
+      ],
+      "answer": "The database has a rule that a tool has at most one loan under way. It said no to the second one, and the worker tried another tool." },
+    { "id": "waited", "simulation": "4", "title": "No tool for a while",
+      "ticket": "One of thirty members who asked at opening time says no tool was free for a while. Say why.",
+      "hint": "Open the loans of this run one by one, and see how often it went back in line.",
+      "proof": [
+        { "block": "loan-requests", "action": "put back" },
+        { "block": "loans-db", "action": "update", "with": { "status": "lent" } }
+      ],
+      "answer": "All twelve tools were lent out, so the loan went back in line until one was returned." }
+  ],
+  "actions": [
+    { "title": "Reset the live tools", "path": "/tools/reset",
+      "about": "Every loan under way is ended and charged as usual, and all twelve tools go back to their own places. Nothing is deleted. It works once in five minutes." }
+  ]
+}

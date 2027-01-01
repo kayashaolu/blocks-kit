@@ -1,0 +1,19 @@
+{
+  "home_zone": "UTC",
+  "name": "Two Shops",
+  "work": { "one": "order", "many": "orders", "path": [
+    { "name": "Taken", "actor": "shop", "block": "shop-db", "action": "insert", "with": { "table": "two_orders" }, "says": "The order was taken." },
+    { "name": "Told", "actor": "shop", "block": "billing", "action": "called", "within": 30, "says": "billing was told." },
+    { "name": "Billed", "actor": "billing", "block": "billing-db", "action": "insert", "within": 5, "says": "It was billed." }
+  ],
+    "actions": [ { "id": "bill-again", "name": "Bill it", "did": "billed it", "will": "billing writes the bill. It is billed once.",
+      "service": "billing", "when": { "next": ["Billed"] } } ] },
+  "requirements": [ { "id": "1", "text": "Every order is billed once." } ],
+  "blocks": [
+    { "name": "shop", "type": "Service", "user": true, "what": "", "why": "", "talks_to": ["shop-db", "billing"] },
+    { "name": "shop-db", "type": "Relational Database", "what": "", "why": "", "talks_to": [], "owns": { "tables": ["two_orders"] } },
+    { "name": "billing", "type": "Service", "what": "", "why": "", "talks_to": ["billing-db"] },
+    { "name": "billing-db", "type": "Relational Database", "what": "", "why": "", "talks_to": [], "owns": { "tables": ["two_bills"] } }
+  ],
+  "simulations": [ { "id": "1", "requirement": "1", "title": "One order" } ]
+}

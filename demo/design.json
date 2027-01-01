@@ -1,0 +1,123 @@
+{
+  "home_zone": "America/Los_Angeles",
+  "name": "Photo Shelf",
+  "ask": "Somebody wants to put photos away with a few words, find them again by meaning, order a print, and get a summary every morning.",
+  "about": "This is a small demonstration: photos, a search by meaning, a print shop and a daily summary.",
+  "work": [ {
+    "one": "photo",
+    "many": "photos",
+    "finisher": { "schedule": "finish-photos", "after": 60, "does": "finish", "tries": 3, "for": ["Indexed"],
+                  "none_for": { "Written down": "The person is told at once that it did not work. A picture file with no row is shown nowhere, and the same photo sent again takes its place." } },
+    "path": [
+      { "name": "Saved", "block": "photo-files", "action": "saved", "subject": "photos/*", "says": "The photo was saved.", "expected": "the photo should have been saved in photo-files" },
+      { "name": "Written down", "actor": "photo-service", "block": "shelf-db", "action": "insert", "with": { "table": "photos" },
+        "within": 5, "says": "It was written down." },
+      { "name": "Indexed", "actor": "photo-service", "block": "photo-vectors", "action": "stored", "within": 5,
+        "says": "It was made findable.", "expected": "photo-service should have made it findable" }
+    ],
+    "ends": [ { "name": "Removed", "block": "shelf-db", "action": "delete", "with": { "table": "photos" } } ],
+    "words": [
+      { "block": "photo-service", "action": "request", "subject": "POST /photos", "says": "Somebody put a photo away." },
+      { "block": "photo-service", "action": "request", "subject": "POST /photos/ticket", "says": "A page asked to send a photo." },
+      { "block": "photo-service", "action": "request", "subject": "POST /photos/arrived", "says": "The page said that the photo was sent." }
+    ],
+    "actions": [
+      { "id": "index-again", "name": "Make it findable", "did": "made it findable",
+        "will": "photo-service makes this photo findable by the words written down for it. Nothing else changes.",
+        "when": { "next": ["Indexed"] } }
+    ]
+  }, {
+    "one": "print",
+    "many": "prints",
+    "ids": "print-*",
+    "finisher": { "none": "The person is told at once that it did not work and can order again. The print shop keeps one order for each photo, and nothing here waits for it." },
+    "path": [
+      { "name": "Ordered", "actor": "photo-service", "block": "print-shop", "action": "called", "says": "The print shop was asked for a print." },
+      { "name": "Written down there", "actor": "print-shop", "block": "shelf-db", "action": "insert", "with": { "table": "print_orders" },
+        "within": 15, "says": "The print shop wrote down one order.", "expected": "print-shop should have written down the order" }
+    ],
+    "words": [
+      { "block": "photo-service", "action": "request", "subject": "POST /print", "says": "Somebody ordered a print." }
+    ]
+  } ],
+  "requirements": [
+    { "id": "1", "text": "A photo can be put away and found again, and a summary is written each morning, also for mornings that were missed." },
+    { "id": "2", "text": "A photo that cannot be found can be put right by a person." },
+    { "id": "3", "text": "A new photo is on every open page within a second, also after a page lost its connection, and a photo of the person's own never passes through the Service." }
+  ],
+  "blocks": [
+    { "name": "photo-service", "type": "Service", "user": true,
+      "what": "A Service is a program that waits to be asked and answers right away.",
+      "why": "It takes each photo, finds photos again, orders prints and tells the open pages what changed.",
+      "talks_to": ["photo-files", "photo-vectors", "shelf-db", "print-shop"],
+      "runs_on": { "name": "photo-service", "kind": "Render web service", "plan": "starter" } },
+    { "name": "photo-files", "type": "File Store", "user": true,
+      "what": "A File Store keeps whole files and gives them back by their path.",
+      "why": "It holds the pictures and the summaries. Both are public.",
+      "talks_to": [],
+      "owns": { "folder": "demo/data" },
+      "runs_on": { "name": "photo-disk", "kind": "Render disk on photo-files", "plan": "1 GB" } },
+    { "name": "photo-vectors", "type": "Vector Database",
+      "what": "A Vector Database finds the things closest in meaning.",
+      "why": "It finds a photo from a few words.",
+      "talks_to": [],
+      "owns": { "tables": ["kit_vectors"] },
+      "runs_on": { "name": "shelf-vectors", "kind": "Render Postgres", "plan": "basic-1gb" } },
+    { "name": "shelf-db", "type": "Relational Database",
+      "what": "A Relational Database keeps records in tables and can refuse a change that would break a rule.",
+      "why": "It is the list of the photos that are on the shelf.",
+      "talks_to": [],
+      "owns": { "tables": ["photos", "shelf_changes", "shelf_numbers"] },
+      "runs_on": { "name": "shelf-records", "kind": "Render Postgres", "plan": "basic-1gb" },
+      "tables": { "photos": { "about": "One row for each photo.", "columns": ["photo_id", "words", "indexed", "made_at"],
+                              "work_id": "photo_id", "newest_by": "made_at" } } },
+    { "name": "print-shop", "type": "External Service",
+      "what": "An External Service is somebody else's system: we call it, but we do not run it.",
+      "why": "It prints photos. Here it is a stand-in that keeps its own list of orders.",
+      "talks_to": ["shelf-db"],
+      "owns": { "tables": ["print_orders"], "in": "shelf-db" },
+      "runs_on": { "name": "photo-service", "kind": "Render web service", "plan": "starter" } },
+    { "name": "summary-queue", "type": "Queue",
+      "what": "A Queue holds work in line until somebody is free to do it.",
+      "why": "Each morning's summary waits here until the worker takes it.",
+      "talks_to": [],
+      "runs_on": { "name": "shelf-kv", "kind": "Render Key Value", "plan": "starter" } },
+    { "name": "summary-worker", "type": "Worker",
+      "what": "A Worker takes work from a line and does it, with nobody waiting.",
+      "why": "It writes the morning summary, and finishes what stopped halfway.",
+      "talks_to": ["summary-queue", "photo-files", "photo-vectors", "shelf-db"],
+      "runs_on": { "name": "summary-worker", "kind": "Render background worker", "plan": "starter" } },
+    { "name": "clock", "type": "Time",
+      "what": "Time starts work that nobody presses a button for.",
+      "why": "Every morning at nine it puts the summary in line.",
+      "talks_to": ["summary-queue", "summary-worker"],
+      "schedules": [
+        { "name": "finish-summaries", "every": "10 minutes", "worker": "summary-worker", "run": "demo.summary_worker.finishers:finish_summaries" },
+        { "name": "finish-photos", "every": "10 minutes", "worker": "summary-worker", "run": "demo.summary_worker.finishers:finish_photos" },
+        { "name": "daily-summary", "every": "day", "at": 9, "put_on": "summary-queue", "one": "morning summary", "many": "morning summaries",
+                       "message": "daily-summary-{due}", "catch_up": 7,
+          "finisher": { "schedule": "finish-summaries", "after": 600, "does": "finish", "tries": 3 } } ],
+      "runs_on": { "name": "photo-clock", "kind": "Render cron job", "plan": "starter", "schedule": "*/10 * * * * (UTC)" } }
+  ],
+  "simulations": [
+    { "id": "1", "requirement": "1", "title": "Photos in, a search, a print, mornings",
+      "evidence": [
+        { "label": "The first photo", "trace": "cat" },
+        { "label": "The print of the cat", "trace": "print-cat" },
+        { "label": "The morning summary", "block": "clock", "moment": "fired" }
+      ] },
+    { "id": "2", "requirement": "3", "title": "An upload by ticket, and thirty open pages",
+      "evidence": [
+        { "label": "The photo a page sent itself", "trace": "sunset" },
+        { "label": "A new photo reaches the pages", "trace": "new-1" },
+        { "label": "The pages that came back", "block": "photo-service", "moment": "caught up" }
+      ] }
+  ],
+  "exercises": [ { "id": "unindexed", "title": "Three photos, one that cannot be found" } ],
+  "cases": [
+    { "id": "lost", "simulation": "unindexed", "title": "My photo is not found", "mend": true,
+      "ticket": "Somebody put a photo away, and no search finds it. Find the photo and put it right.",
+      "hint": "Look under “What is stuck”.",
+      "answer": "The photo was saved and written down, but never made findable. Making it findable put it right." }
+  ]
+}

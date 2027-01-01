@@ -1,0 +1,17 @@
+{
+  "home_zone": "UTC",
+  "name": "Test Album",
+  "work": { "one": "photo", "many": "photos", "path": [
+    { "name": "Saved", "actor": "photo-service", "block": "photo-files", "action": "saved" },
+    { "name": "Indexed", "actor": "photo-service", "block": "photo-vectors", "action": "stored" },
+    { "name": "Looked for", "actor": "photo-service", "block": "photo-vectors", "action": "searched" }
+  ] },
+  "requirements": [ { "id": "1", "text": "A photo can be found again." } ],
+  "blocks": [
+    { "name": "photo-service", "type": "Service", "user": true, "what": "", "why": "", "talks_to": ["photo-files", "photo-vectors"] },
+    { "name": "photo-files", "type": "File Store", "what": "", "why": "", "talks_to": [] },
+    { "name": "photo-vectors", "type": "Vector Database", "what": "", "why": "", "talks_to": [] },
+    { "name": "clock", "type": "Time", "what": "", "why": "", "talks_to": ["photo-service"] }
+  ],
+  "simulations": [ { "id": "1", "requirement": "1", "title": "One photo" } ]
+}
