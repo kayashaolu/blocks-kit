@@ -293,14 +293,14 @@ class TheSweep(unittest.TestCase):
                 conn.execute("INSERT INTO observe.events (at, run_id, actor, block, block_type, action, subject, detail)"
                              " SELECT now(), %s, 'x', 'x', 'Service', 'request', 'GET /', '{}' FROM generate_series(1, 10001)",
                              (self.run_id,))
-                tidy._tidy()
+                common.tidy(tidy)
                 self.assertLessEqual(count(), 10_000)
                 filled += 1
             conn.execute("UPDATE observe.events SET at = at - interval '30 minutes' WHERE run_id = %s", (self.run_id,))
             conn.execute("UPDATE observe.finishing SET at = at - interval '30 minutes', until = until - interval '30 minutes',"
                          " said = said - interval '30 minutes 1 second' WHERE run_id = %s", (self.run_id,))
             if sweep % 12 == 0:
-                tidy._tidy()
+                common.tidy(tidy)
                 oldest_kept = max(oldest_kept, conn.execute(
                     "SELECT coalesce(extract(epoch FROM now() - min(at)), 0)::float8 FROM observe.events WHERE run_id = %s",
                     (self.run_id,)).fetchone()[0])

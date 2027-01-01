@@ -63,7 +63,7 @@ class HowLongItIsKept(unittest.TestCase):
                 common.query("INSERT INTO observe.events (at, run_id, actor, block, block_type, action, subject)"
                              " VALUES (now() - make_interval(hours => %s), %s, 'a', 'b', 'Service', 'request', %s)",
                              (age, run_id, str(age)))
-        worker_recorder._tidy()
+        common.tidy(worker_recorder)
         return {name: sorted(int(e["subject"]) for e in common.query(
             "SELECT subject FROM observe.events WHERE run_id = %s", (run_id,))) for name, run_id in runs.items()}
 

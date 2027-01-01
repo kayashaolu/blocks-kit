@@ -90,6 +90,18 @@ def recorder(actor="photo-service"):
     return made
 
 
+def tidy(recorder):
+    """One round of tidying that is sure to happen. A Recorder steps aside while another one tidies, and each Recorder
+    that an earlier test started does so by itself, 20 seconds later. So this waits its turn first, on the Recorder's own
+    connection: to that one the lock is then free. The connection gives up waiting after STATEMENT_SECONDS."""
+    conn = recorder._connection()
+    conn.execute("SELECT pg_advisory_lock(hashtext('observe-tidy'))")
+    try:
+        recorder._tidy()
+    finally:
+        conn.execute("SELECT pg_advisory_unlock(hashtext('observe-tidy'))")
+
+
 def new_run():
     return f"sim-t-{secrets.token_hex(6)}"
 

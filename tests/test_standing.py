@@ -1118,7 +1118,7 @@ class Saved(Asked):
         self.add("a", run=run)
         common.query("UPDATE observe.work SET moved_at = now() - interval '34 days' WHERE run_id = ANY(%s)", ([self.live, run],))
         self.written()
-        self.w._tidy()
+        common.tidy(self.w)
         self.assertEqual([bool(self.row("open")), bool(self.row("ended")), bool(self.row("a", run))], [True, False, True])
         common.query("INSERT INTO observe.finishing (run_id, kind, work_id, tries, until) VALUES (%s, 'job', 'a', 1, now())", (run,))
         self.runs.forget(run)
