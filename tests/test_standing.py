@@ -1698,6 +1698,7 @@ class EveryPath(Asked):
         self.assertEqual(sum(self.walk(name, of) for name, of in designs.items()),
                          sum(len(k.path) for of in designs.values() for k in Kinds(of).declared))
 
+    @common.not_on_windows(common.COARSE_CLOCK)
     def test_the_first_step_alone_on_each_block(self):
         for block, step in (("db", made()), ("q", LINE), ("files", {"name": "Kept", "block": "files", "action": "saved"}),
                             ("vec", {"name": "Stored", "block": "vec", "action": "stored"}), ("mail", TOLD),
